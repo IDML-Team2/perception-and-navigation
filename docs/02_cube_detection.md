@@ -45,20 +45,13 @@ Alternatively, if running from the root of the `perception-and-navigation` repos
 
 ```bash
 source /opt/ros/humble/setup.bash
-python3 cube_vision/pc_cube_detector.py
+python3 /IMDL_Team2/repos/perception-and-navigation/cube_vision/pc_cube_detector.py
 ```
 
 > **Note:** `cube_detector.py` is required for this step. The README documents the workflow but does not replace the implementation.
 
 Define the TF
 ```bash
-x_cm: 13            # TODO measure: center of the camera in front of (+) / behind (-) the robot center
-  y_cm: -4.75              # left (+) / right (-) of the robot center. camera_link = left IR lens,
-                            # 4.75 cm left of the housing center (D455); upside down (roll 180) -> right
-  z_cm: 12.0                 # height of the camera (camera_link) above base_link
-  yaw_deg: 0.0             # where the camera looks: 0 = forward, 180 = backward, 90 = left
-  pitch_deg: 22.0           # tilt: positive = looking DOWN toward the floor
-  roll_deg: 180.0 
 ros2 run tf2_ros static_transform_publisher \ --x 0.13 --y -4.75 --z 0.12 \ --roll 3.141593 --pitch 0.383972 --yaw 0 \ --frame-id base_link \ --child-frame-id camera_link
 ```
 
