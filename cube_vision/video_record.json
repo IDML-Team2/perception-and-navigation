@@ -1,0 +1,11 @@
+source /opt/ros/humble/setup.bash
+
+ros2 launch realsense2_camera rs_launch.py \
+  enable_color:=true \
+  enable_depth:=true \
+  align_depth.enable:=true \
+  enable_sync:=true \
+  pointcloud.enable:=false \
+  depth_module.depth_profile:=640x360x30 \
+  json_file_path:=~/IMDL_Team2/repos/perception-and-navigation/cube_vision/d455f_shift20.json \
+  rgb_camera.color_profile:=1280x720x30
