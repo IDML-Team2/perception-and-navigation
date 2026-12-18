@@ -1,4 +1,4 @@
-source /opt/ros/humble/setup.bash
+launch camera 
 
 ros2 launch realsense2_camera rs_launch.py \
   enable_color:=true \
@@ -9,3 +9,19 @@ ros2 launch realsense2_camera rs_launch.py \
   depth_module.depth_profile:=640x360x30 \
   json_file_path:=~/IMDL_Team2/repos/perception-and-navigation/cube_vision/d455f_shift20.json \
   rgb_camera.color_profile:=1280x720x30
+
+
+
+record
+
+ros2 run image_view video_recorder   --ros-args   -r image:=/camera/camera/color/image_raw   -p filename:=$HOME/cube_dataset/videos/run02.avi
+
+
+download
+
+scp jetson@10.23.64.142:~/cube_dataset/videos/run02.avi ~/下载/
+
+
+control robot
+
+ros2 run teleop_twist_keyboard teleop_twist_keyboard   --ros-args   -r cmd_vel:=/Robi2/cmd_vel   -p speed:=0.08   -p turn:=0.3
