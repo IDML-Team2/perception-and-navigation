@@ -182,13 +182,28 @@ class CubeOrbit(Node):
                     'and clearing all obstacles.')
                 self.done = True
                 return
-            if self.cmd_pub.get_subscription_count() == 0:
-                self.fail(f'No subscriber on {self.args.cmd_topic}; refusing to move.')
-                return
-            self.get_logger().warn(
-                'MOVEMENT STARTS IN 5 s. Press Ctrl+C to cancel. '
-                'Keep the full route clear; no automatic obstacle avoidance.')
-            self.enter('COUNTDOWN')
+            # DDS discovery may lag behind the first odometry message.
+            # Never move until a command subscriber is actually discovered.
+            self.get_logger().info(
+                f'Waiting up to {self.args.subscriber_timeout:.1f} s for a '
+                f'subscriber on {self.args.cmd_topic} (Twist)...')
+            self.enter('WAIT_CMD_SUBSCRIBER')
+            return
+
+        if self.state == 'WAIT_CMD_SUBSCRIBER':
+            if self.cmd_pub.get_subscription_count() > 0:
+                self.get_logger().info(
+                    f'Command subscriber discovered on {self.args.cmd_topic}.')
+                self.get_logger().warn(
+                    'MOVEMENT STARTS IN 5 s. Press Ctrl+C to cancel. '
+                    'Keep the full route clear; no automatic obstacle avoidance.')
+                self.enter('COUNTDOWN')
+            elif now - self.state_since > self.args.subscriber_timeout:
+                self.fail(
+                    f'No subscriber found on {self.args.cmd_topic} after '
+                    f'{self.args.subscriber_timeout:.1f} s. '
+                    'Check `ros2 topic info /Robi2/cmd_vel -v`, '
+                    'namespace, robot power, ROS_DOMAIN_ID and network.')
             return
 
         if self.state == 'COUNTDOWN':
@@ -298,6 +313,8 @@ def parse_args():
     parser.add_argument('--yaw-tolerance', type=float, default=0.06)
     parser.add_argument('--odom-timeout', type=float, default=1.0)
     parser.add_argument('--startup-timeout', type=float, default=15.0)
+    parser.add_argument('--subscriber-timeout', type=float, default=20.0,
+                        help='Seconds to wait for robot velocity subscriber before refusing to move.')
     parser.add_argument('--drive-timeout', type=float, default=45.0)
     parser.add_argument('--turn-timeout', type=float, default=35.0)
     parser.add_argument('--cmd-topic', default='/Robi2/cmd_vel')
@@ -307,6 +324,8 @@ def parse_args():
     args = parser.parse_args()
     if args.radius < 0.15:
         parser.error('For this example, --radius must be >= 0.15 m. Check camera clearance.')
+    if not (1.0 <= args.subscriber_timeout <= 120.0):
+        parser.error('--subscriber-timeout must be between 1 and 120 s.')
     if args.camera_x < 0.0:
         parser.error('--camera-x must be nonnegative.')
     if args.positions < 4 or args.positions > 36:
